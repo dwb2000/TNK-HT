@@ -17,8 +17,6 @@ const translations = Array.from(document.querySelectorAll("[data-en], [data-en-l
 });
 
 const states = {
-  pending: ["正在计算…", "Calculating…"],
-  offline: ["预测服务尚未接入", "Prediction service not connected"],
   waiting: ["等待输入", "Waiting for input"],
   invalid: ["等待有效输入", "Waiting for valid input"],
   changed: ["输入已修改，请重新计算", "Inputs changed. Calculate again."],
@@ -26,9 +24,7 @@ const states = {
 };
 const errors = {
   none: ["", ""],
-  offline: ["当前仅展示界面，预测服务尚未接入。请勿输入真实患者数据。", "Interface preview only. The prediction service is not connected. Do not enter patient data."],
-  network: ["无法连接预测服务，请稍后重试。", "Unable to reach the prediction service. Try again later."],
-  limit: ["请求过于频繁，请稍后再试。", "Too many requests. Please try again in a minute."],
+  load: ["模型加载失败，请刷新页面。", "The model failed to load. Reload the page."],
   required: ["请按标注单位完整填写 11 项。", "Enter all 11 values in the units shown."],
   nihss: ["NIHSS 评分须为 0 至 42 的整数。", "The NIHSS score must be a whole number from 0 to 42."],
   number: ["请输入有效的非负数值。", "Enter a valid nonnegative number."],
@@ -39,8 +35,6 @@ let language = "zh-CN";
 let state = "waiting";
 let errorKey = "none";
 let explanation = null;
-let activeRequest = null;
-const endpoint = document.querySelector('meta[name="prediction-api"]').content;
 
 function updateStatus() {
   const index = language === "en" ? 1 : 0;
@@ -63,9 +57,6 @@ for (const button of languageButtons) {
 }
 
 function clearResult(nextState, error = "none") {
-  activeRequest?.abort();
-  activeRequest = null;
-  calculate.disabled = !endpoint;
   probability.value = "—";
   fill.style.width = "0%";
   explanation = null;
@@ -79,11 +70,11 @@ function clearResult(nextState, error = "none") {
 }
 
 function showExplanation({ fields, margin, baseValue, contributions }) {
-  const entries = fields.map(field => ({
+  const entries = fields.map((field, index) => ({
     code: field.id,
     label: field.labels[0].textContent.trim(),
     raw: `${field.value} ${document.getElementById(`${field.id}-unit`).textContent}`,
-    shap: contributions[field.id],
+    shap: contributions[index],
   })).sort((a, b) => Math.abs(b.shap) - Math.abs(a.shap));
 
   document.getElementById("shap-base").textContent = baseValue.toFixed(4);
@@ -106,12 +97,11 @@ function showExplanation({ fields, margin, baseValue, contributions }) {
   shapPanel.hidden = false;
 }
 
-const fields = [...form.querySelectorAll('input[type="number"]')];
-if (!endpoint) {
-  clearResult("offline", "offline");
-  for (const field of fields) field.disabled = true;
-  form.querySelector('button[type="reset"]').disabled = true;
+if (typeof XGBOOST_MODEL === "undefined" || typeof predictHemorrhagicTransformation !== "function" ||
+    typeof treeShap !== "function" || typeof renderForcePlot !== "function") {
+  clearResult("waiting", "load");
 } else {
+  const fields = XGBOOST_MODEL.features.map(({ code }) => document.getElementById(code));
   const percent = new Intl.NumberFormat("en", {
     style: "percent",
     minimumFractionDigits: 2,
@@ -120,7 +110,7 @@ if (!endpoint) {
 
   // Use the HTML constraints with messages in the selected language.
   form.noValidate = true;
-  form.addEventListener("submit", async (event) => {
+  form.addEventListener("submit", (event) => {
     event.preventDefault();
     const invalid = fields.find(field => !field.validity.valid);
     if (invalid) {
@@ -132,32 +122,9 @@ if (!endpoint) {
     }
 
     const values = Object.fromEntries(fields.map(field => [field.id, field.valueAsNumber]));
-    clearResult("pending");
-    calculate.disabled = true;
-    const controller = new AbortController();
-    activeRequest = controller;
-    const timeout = setTimeout(() => controller.abort(), 20000);
     try {
-      const response = await fetch(endpoint, {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(values), signal: controller.signal, credentials: "omit",
-        cache: "no-store", redirect: "error", referrerPolicy: "no-referrer",
-      });
-      if (activeRequest !== controller) return;
-      if (!response.ok) {
-        const reason = {400: "number", 422: "range", 429: "limit"}[response.status] || "network";
-        clearResult("invalid", reason);
-        return;
-      }
-      const estimate = await response.json();
-      if (activeRequest !== controller) return;
-      const { probability: p, margin, baseValue, contributions } = estimate;
-      if (![p, margin, baseValue].every(Number.isFinite) || p < 0 || p > 1 ||
-          !fields.every(field => Number.isFinite(contributions?.[field.id]))) {
-        clearResult("invalid", "failed");
-        return;
-      }
-      explanation = { fields, margin, baseValue, contributions };
+      const estimate = predictHemorrhagicTransformation(values, XGBOOST_MODEL);
+      explanation = { fields, margin: estimate.margin, ...treeShap(estimate.values, XGBOOST_MODEL) };
       showExplanation(explanation);
       probability.value = percent.format(estimate.probability);
       fill.style.width = `${estimate.probability * 100}%`;
@@ -167,20 +134,13 @@ if (!endpoint) {
       if (window.matchMedia("(max-width: 660px)").matches) {
         probability.scrollIntoView({ block: "center" });
       }
-    } catch {
-      if (activeRequest === controller) clearResult("invalid", "network");
-    } finally {
-      clearTimeout(timeout);
-      if (activeRequest === controller) {
-        activeRequest = null;
-        calculate.disabled = false;
-      }
+    } catch (error) {
+      clearResult("invalid", error instanceof RangeError ? "range" : "failed");
     }
   });
 
   form.addEventListener("input", () => {
-    if (activeRequest || state === "ready") clearResult("changed");
-    else if (errorKey !== "none") clearResult("waiting");
+    if (state === "ready" || errorKey !== "none") clearResult(state === "ready" ? "changed" : "waiting");
   });
 
   form.addEventListener("reset", () => clearResult("waiting"));

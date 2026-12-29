@@ -5,4 +5,7 @@
 !style.css
 !page.js
 !force-plot.js
+!model.js
+!predict.js
+!tree-shap.js
 !README.md

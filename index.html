@@ -5,13 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" data-en="An XGBoost model with 11 predictors for estimating the risk of hemorrhagic transformation after intravenous tenecteplase." content="替奈普酶静脉溶栓后出血转化的 11 变量 XGBoost 预测工具。">
   <meta name="robots" content="noindex, nofollow">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; object-src 'none'; form-action 'none'; base-uri 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
   <meta name="referrer" content="no-referrer">
-  <meta name="prediction-api" content="">
+  <link rel="icon" href="data:,">
   <title data-en="Hemorrhagic Transformation Risk | Tenecteplase Study">出血转化风险预测｜替奈普酶研究</title>
-  <link rel="stylesheet" href="style.css">
-  <script src="force-plot.js" defer></script>
-  <script src="page.js" defer></script>
+  <link rel="stylesheet" href="style.css?v=2">
+  <script src="model.js?v=2" defer></script>
+  <script src="predict.js?v=2" defer></script>
+  <script src="tree-shap.js?v=2" defer></script>
+  <script src="force-plot.js?v=2" defer></script>
+  <script src="page.js?v=2" defer></script>
 </head>
 <body>
   <main class="shell">
@@ -51,7 +54,6 @@
             <div class="field"><label for="K"><span data-en="Blood potassium">血钾</span> <small>K</small></label><div class="entry"><input id="K" type="number" min="0" step="any" required aria-describedby="K-unit"><span id="K-unit">mmol/L</span></div></div>
           </div>
         </fieldset>
-        <p class="privacy" data-en="Calculating sends only the 11 values to the prediction server. The application does not save them. Use example values only.">点击计算会将这 11 项数值发送到预测服务器，应用不保存输入。请使用示例数值。</p>
         <div class="actions">
           <button id="calculate" type="submit" disabled data-en="Calculate risk">计算预测概率</button>
           <button class="secondary" type="reset" data-en="Clear inputs">清空输入</button>
@@ -102,7 +104,10 @@
       </table>
     </section>
 
-    <footer data-en="This research model has no confirmed independent clinical validation. Do not use the estimate to guide patient care.">该研究模型的独立临床验证尚未确认，预测结果不能用于诊疗决策。</footer>
+    <footer>
+      <div data-en="Calculations run in your browser. This page does not send or store your input values.">计算在当前浏览器完成。页面不会发送或保存输入值。</div>
+      <div data-en="Independent clinical validation has not been confirmed. Do not use this estimate to guide patient care.">该研究模型的独立临床验证尚未确认，预测结果不能用于诊疗决策。</div>
+    </footer>
   </main>
 </body>
 </html>
