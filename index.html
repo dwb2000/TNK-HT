@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" data-en="An XGBoost model with 11 predictors for estimating the risk of hemorrhagic transformation after intravenous tenecteplase." content="替奈普酶静脉溶栓后出血转化的 11 变量 XGBoost 预测工具。">
+  <meta name="robots" content="noindex, nofollow">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; object-src 'none'; form-action 'none'; base-uri 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="prediction-api" content="">
+  <title data-en="Hemorrhagic Transformation Risk | Tenecteplase Study">出血转化风险预测｜替奈普酶研究</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="force-plot.js" defer></script>
+  <script src="page.js" defer></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="masthead">
+      <div class="topline">
+        <p class="context" data-en="Intravenous tenecteplase">替奈普酶静脉溶栓</p>
+        <div class="languages" role="group" aria-label="界面语言" data-en-label="Language" hidden>
+          <button type="button" lang="zh-CN" aria-pressed="true">中文</button>
+          <button type="button" lang="en" aria-pressed="false">English</button>
+        </div>
+      </div>
+      <h1 data-en="Risk of hemorrhagic transformation">出血转化风险预测</h1>
+      <p class="lede" data-en="Enter all 11 values in the units shown to estimate the probability of hemorrhagic transformation using XGBoost.">输入 11 项原始数值，获取 XGBoost 模型估计的出血转化概率。</p>
+    </header>
+
+    <div class="workspace">
+      <form id="predict-form" class="inputs" autocomplete="off">
+        <h2 data-en="Predictors">预测变量</h2>
+        <fieldset>
+          <legend data-en="Clinical measures">临床指标</legend>
+          <div class="fields">
+            <div class="field"><label for="AGE" data-en="Age">年龄</label><div class="entry"><input id="AGE" type="number" min="0" step="any" required aria-describedby="AGE-unit"><span id="AGE-unit" data-en="years">岁</span></div></div>
+            <div class="field"><label for="NIHSS" data-en="NIHSS score">NIHSS 评分</label><div class="entry"><input id="NIHSS" type="number" min="0" max="42" step="1" required aria-describedby="NIHSS-unit"><span id="NIHSS-unit" data-en="points">分</span></div></div>
+            <div class="field"><label for="DBP" data-en="Diastolic blood pressure">舒张压</label><div class="entry"><input id="DBP" type="number" min="0" step="any" required aria-describedby="DBP-unit"><span id="DBP-unit">mmHg</span></div></div>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend data-en="Laboratory tests">实验室指标</legend>
+          <div class="fields">
+            <div class="field"><label for="RBC"><span data-en="Red blood cell count">红细胞计数</span> <small>RBC</small></label><div class="entry"><input id="RBC" type="number" min="0" step="any" required aria-describedby="RBC-unit"><span id="RBC-unit">×10¹²/L</span></div></div>
+            <div class="field"><label for="APTT"><span data-en="Activated partial thromboplastin time">活化部分凝血活酶时间</span> <small>APTT</small></label><div class="entry"><input id="APTT" type="number" min="0" step="any" required aria-describedby="APTT-unit"><span id="APTT-unit">s</span></div></div>
+            <div class="field"><label for="AT"><span data-en="Antithrombin activity">抗凝血酶活性</span> <small>AT</small></label><div class="entry"><input id="AT" type="number" min="0" step="any" required aria-describedby="AT-unit"><span id="AT-unit">%</span></div></div>
+            <div class="field"><label for="HBDH"><span data-en="α-Hydroxybutyrate dehydrogenase">α-羟丁酸脱氢酶</span> <small>HBDH</small></label><div class="entry"><input id="HBDH" type="number" min="0" step="any" required aria-describedby="HBDH-unit"><span id="HBDH-unit">U/L</span></div></div>
+            <div class="field"><label for="TP"><span data-en="Total protein">总蛋白</span> <small>TP</small></label><div class="entry"><input id="TP" type="number" min="0" step="any" required aria-describedby="TP-unit"><span id="TP-unit">g/L</span></div></div>
+            <div class="field"><label for="BUN"><span data-en="Urea">尿素</span> <small>BUN</small></label><div class="entry"><input id="BUN" type="number" min="0" step="any" required aria-describedby="BUN-unit"><span id="BUN-unit">mmol/L</span></div></div>
+            <div class="field"><label for="NA"><span data-en="Blood sodium">血钠</span> <small>Na</small></label><div class="entry"><input id="NA" type="number" min="0" step="any" required aria-describedby="NA-unit"><span id="NA-unit">mmol/L</span></div></div>
+            <div class="field"><label for="K"><span data-en="Blood potassium">血钾</span> <small>K</small></label><div class="entry"><input id="K" type="number" min="0" step="any" required aria-describedby="K-unit"><span id="K-unit">mmol/L</span></div></div>
+          </div>
+        </fieldset>
+        <p class="privacy" data-en="Calculating sends only the 11 values to the prediction server. The application does not save them. Use example values only.">点击计算会将这 11 项数值发送到预测服务器，应用不保存输入。请使用示例数值。</p>
+        <div class="actions">
+          <button id="calculate" type="submit" disabled data-en="Calculate risk">计算预测概率</button>
+          <button class="secondary" type="reset" data-en="Clear inputs">清空输入</button>
+        </div>
+        <p id="form-message" class="form-message" role="status"></p>
+        <noscript><p>请启用 JavaScript 后使用计算器。<br><span lang="en">Enable JavaScript to use the calculator.</span></p></noscript>
+      </form>
+
+      <aside class="summary" aria-labelledby="result-title">
+        <section class="result" aria-labelledby="result-title">
+          <h2 id="result-title" data-en="Predicted probability of hemorrhagic transformation">出血转化预测概率</h2>
+          <output id="probability" aria-labelledby="result-title" aria-live="polite" aria-atomic="true">—</output>
+          <div class="scale" aria-hidden="true">
+            <div class="track"><span id="probability-fill"></span></div>
+            <div class="scale-labels"><span>0%</span><span>100%</span></div>
+          </div>
+          <p id="result-state">等待输入</p>
+        </section>
+      </aside>
+    </div>
+
+    <section id="shap-panel" class="shap-panel" aria-labelledby="shap-title" hidden>
+      <div class="shap-heading">
+        <div>
+          <h2 id="shap-title" data-en="SHAP force plot for this prediction">单样本 SHAP 力图</h2>
+          <p data-en="The baseline plus the SHAP values gives the log-odds for this prediction.">基线值加上各项 SHAP 值，得到本次预测的对数优势（log-odds）。</p>
+        </div>
+        <div class="shap-legend" aria-label="贡献方向" data-en-label="Direction of contribution">
+          <span class="push-up" data-en="Increases predicted risk">推高预测风险</span>
+          <span class="push-down" data-en="Decreases predicted risk">降低预测风险</span>
+        </div>
+      </div>
+      <dl class="shap-margins">
+        <div><dt data-en="Dashed line · Model baseline">虚线 · 模型基线</dt><dd id="shap-base"></dd></div>
+        <div><dt data-en="Solid line · Prediction">实线 · 本次预测</dt><dd id="shap-prediction"></dd></div>
+      </dl>
+      <figure class="force-figure">
+        <div class="force-scroll" tabindex="0" aria-label="横向滚动查看力图" data-en-label="Scroll horizontally to view the force plot">
+          <svg id="shap-force" viewBox="0 0 900 116" role="img" aria-labelledby="force-title">
+            <title id="force-title" data-en="Force plot showing how all 11 predictors contribute to this prediction">11 个变量对单次预测的贡献力图</title>
+          </svg>
+        </div>
+        <figcaption data-en="The horizontal axis shows log-odds. Segment length represents the magnitude of each contribution. The baseline is calculated from tree node cover weights recorded during training.">横轴为 log-odds，色段长度表示贡献大小。基线由训练时的树节点覆盖权重计算。</figcaption>
+      </figure>
+      <table class="shap-table" aria-label="11 个变量的 SHAP 贡献明细" data-en-label="SHAP contributions for all 11 predictors">
+        <thead><tr><th scope="col" data-en="Predictor">变量</th><th scope="col" data-en="Input value">原始输入</th><th scope="col" data-en="SHAP value">SHAP 值</th></tr></thead>
+        <tbody id="shap-rows"></tbody>
+      </table>
+    </section>
+
+    <footer data-en="This research model has no confirmed independent clinical validation. Do not use the estimate to guide patient care.">该研究模型的独立临床验证尚未确认，预测结果不能用于诊疗决策。</footer>
+  </main>
+</body>
+</html>
